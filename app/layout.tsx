@@ -5,10 +5,19 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'معهد المرام - نظام إدارة المعهد',
   description: 'نظام إدارة شامل لمعهد المرام – الدروس والطلاب والمدفوعات',
+  applicationName: 'معهد المرام',
+  appleWebApp: {
+    capable: true,
+    title: 'المرام',
+    statusBarStyle: 'default',
+  },
   icons: {
-    icon: [],
-    apple: [],
-    shortcut: [],
+    icon: [
+      { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
