@@ -7,12 +7,14 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { Modal } from '@/components/ui/Modal';
 import {
   Student,
   EducationLevel,
   IndividualLesson,
   GroupLesson,
   GroupPricingTier,
+  Payment,
 } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { getFirstDayOfMonth, getLastDayOfMonth } from '@/lib/utils/date';
@@ -68,6 +70,8 @@ export default function ReportsPage() {
   const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
   const [summaries, setSummaries] = useState<StudentSummary[]>([]);
   const [paymentsByStudent, setPaymentsByStudent] = useState<Record<number, number>>({});
+  const [paymentsByStudentList, setPaymentsByStudentList] = useState<Record<number, Payment[]>>({});
+  const [paymentWindow, setPaymentWindow] = useState<{ id: number; name: string } | null>(null);
   const [groupPricingTiers, setGroupPricingTiers] = useState<GroupPricingTier[]>([]);
 
   const [search, setSearch] = useState('');
@@ -210,12 +214,19 @@ export default function ReportsPage() {
       const paymentsRes = await api.getPayments();
       if (paymentsRes.success && Array.isArray(paymentsRes.data)) {
         const byStudent: Record<number, number> = {};
-        (paymentsRes.data as any[]).forEach((p) => {
-          const sid = Number(p.student_id ?? p.studentId);
+        const lists: Record<number, Payment[]> = {};
+        (paymentsRes.data as Payment[]).forEach((p) => {
+          const sid = Number(p.student_id);
           if (!sid) return;
           byStudent[sid] = (byStudent[sid] || 0) + Number(p.amount ?? 0);
+          if (!lists[sid]) lists[sid] = [];
+          lists[sid].push(p);
         });
+        Object.values(lists).forEach((rows) =>
+          rows.sort((a, b) => b.payment_date.localeCompare(a.payment_date) || b.id - a.id)
+        );
         setPaymentsByStudent(byStudent);
+        setPaymentsByStudentList(lists);
       }
     } catch (e) {
       console.error(e);
@@ -784,9 +795,8 @@ export default function ReportsPage() {
                     <tbody key={student.studentId} className="border-t-2 border-gray-300">
                       <tr className="bg-blue-50">
                         <td colSpan={6} className="py-2 px-3">
-                          <button
-                            type="button"
-                            className="w-full flex items-center justify-between gap-3 text-right"
+                          <div
+                            className="w-full flex items-center justify-between gap-3 text-right cursor-pointer"
                             onClick={() =>
                               setOpenStudents((prev) => ({
                                 ...prev,
@@ -796,7 +806,16 @@ export default function ReportsPage() {
                           >
                             <span className="font-bold text-gray-900">
                               <span className="ml-2">{isOpen ? '▼' : '▶'}</span>
-                              {student.studentName}
+                              <button
+                                type="button"
+                                className="text-blue-700 underline underline-offset-2 hover:text-blue-900"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPaymentWindow({ id: student.studentId, name: student.studentName });
+                                }}
+                              >
+                                {student.studentName}
+                              </button>
                               <span className="mr-2 font-normal text-gray-600">
                                 ({student.lessons.length} درس)
                               </span>
@@ -804,7 +823,7 @@ export default function ReportsPage() {
                             <span className="font-semibold text-gray-900">
                               مستحق الشهر: {formatCurrency(student.total)}
                             </span>
-                          </button>
+                          </div>
                         </td>
                       </tr>
                       {isOpen &&
@@ -862,7 +881,15 @@ export default function ReportsPage() {
                 const sum = summaryByStudent.get(student.id);
                 return (
                   <tr key={student.id} className="border-b hover:bg-gray-50">
-                    <td className="py-2 px-3">{student.full_name}</td>
+                    <td className="py-2 px-3">
+                      <button
+                        type="button"
+                        className="text-blue-700 underline underline-offset-2 hover:text-blue-900 font-medium"
+                        onClick={() => setPaymentWindow({ id: student.id, name: student.full_name })}
+                      >
+                        {student.full_name}
+                      </button>
+                    </td>
                     <td className="py-2 px-3">{student.education_level?.name_ar ?? '—'}</td>
                     <td className="py-2 px-3">{sum ? formatCurrency(sum.totalDue) : '—'}</td>
                     <td className="py-2 px-3">{sum ? formatCurrency(sum.totalPaid) : '—'}</td>
@@ -1133,6 +1160,58 @@ export default function ReportsPage() {
           )}
         </Card>
       )}
+
+      <Modal
+        open={paymentWindow != null}
+        onClose={() => setPaymentWindow(null)}
+        ariaLabel="دفعات الطالب"
+      >
+        <Card
+          title={paymentWindow ? `دفعات ${paymentWindow.name}` : 'الدفعات'}
+          className="max-w-lg mx-auto max-h-[80vh] flex flex-col"
+        >
+          {paymentWindow && (() => {
+            const rows = paymentsByStudentList[paymentWindow.id] || [];
+            const total = rows.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+            return (
+              <div className="overflow-auto">
+                {rows.length === 0 ? (
+                  <p className="text-gray-500 py-4 text-center">لا توجد دفعات لهذا الطالب</p>
+                ) : (
+                  <>
+                    <p className="text-sm text-gray-700 mb-3">
+                      عدد الدفعات: {rows.length} — المجموع: {formatCurrency(total)}
+                    </p>
+                    <table className="min-w-full text-sm">
+                      <thead className="bg-gray-100">
+                        <tr>
+                          <th className="text-right py-2 px-3">التاريخ</th>
+                          <th className="text-right py-2 px-3">المبلغ</th>
+                          <th className="text-right py-2 px-3">ملاحظة</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((payment) => (
+                          <tr key={payment.id} className="border-t border-gray-200">
+                            <td className="py-2 px-3">{payment.payment_date}</td>
+                            <td className="py-2 px-3">{formatCurrency(Number(payment.amount))}</td>
+                            <td className="py-2 px-3">{payment.note || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+                <div className="mt-4 flex justify-end">
+                  <Button type="button" variant="secondary" onClick={() => setPaymentWindow(null)}>
+                    إغلاق
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
+        </Card>
+      </Modal>
     </div>
   );
 }
