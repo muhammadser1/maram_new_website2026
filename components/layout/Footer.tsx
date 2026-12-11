@@ -76,6 +76,15 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/book-lesson"
+                  className="text-gray-300 hover:text-white transition-colors flex items-center gap-2 group"
+                >
+                  <span className="w-2 h-2 rounded-full bg-blue-200 opacity-0 group-hover:opacity-100 transition-opacity"></span>
+                  <span className="group-hover:translate-x-[-4px] transition-transform">طلب حصة</span>
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/contact"
                   className="text-gray-300 hover:text-white transition-colors flex items-center gap-2 group"
                 >

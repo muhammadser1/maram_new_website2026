@@ -519,6 +519,38 @@ export const api = {
     });
   },
 
+  async createParentLessonRequest(data: {
+    full_name: string;
+    class_name: string;
+    subject: string;
+    lesson_date: string;
+    hours: number;
+    start_time: string;
+    end_time: string;
+    phone: string;
+    note?: string | null;
+  }) {
+    return apiRequest(API_ROUTES.PARENT_LESSON_REQUESTS.BASE, {
+      method: 'POST',
+      body: JSON.stringify(data),
+      requiresAuth: false,
+    });
+  },
+
+  async getParentLessonRequests(params?: { from?: string; to?: string }) {
+    const search = new URLSearchParams();
+    if (params?.from) search.set('from', params.from);
+    if (params?.to) search.set('to', params.to);
+    const q = search.toString();
+    return apiRequest(`${API_ROUTES.PARENT_LESSON_REQUESTS.BASE}${q ? `?${q}` : ''}`);
+  },
+
+  async deleteParentLessonRequest(id: number) {
+    return apiRequest(API_ROUTES.PARENT_LESSON_REQUESTS.BY_ID(id), {
+      method: 'DELETE',
+    });
+  },
+
   async deletePayment(id: number) {
     return apiRequest(API_ROUTES.PAYMENTS.BY_ID(id), {
       method: 'DELETE',

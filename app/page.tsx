@@ -216,6 +216,11 @@ export default function HomePage() {
                 </Button>
               </Link>
             )}
+            <Link href="/book-lesson">
+              <Button variant="outline" size="lg" className="text-lg px-6 py-3 bg-white/10 backdrop-blur-lg border-2 border-white/20 text-white hover:bg-white/15 shadow-md transform hover:scale-105 transition-all">
+                طلب حصة للأهل
+              </Button>
+            </Link>
             <Link href="/about">
               <Button variant="outline" size="lg" className="text-lg px-6 py-3 bg-white/10 backdrop-blur-lg border-2 border-white/20 text-white hover:bg-white/15 shadow-md transform hover:scale-105 transition-all">
                 اعرف المزيد

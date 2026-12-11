@@ -85,6 +85,19 @@ export function Header() {
               )}
             </Link>
             <Link
+              href="/book-lesson"
+              className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 relative ${
+                isActive('/book-lesson')
+                  ? 'text-[#1877f2] bg-blue-50'
+                  : 'text-gray-700 hover:text-[#1877f2] hover:bg-blue-50/70'
+              }`}
+            >
+              طلب حصة
+              {isActive('/book-lesson') && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1877f2] rounded-full"></span>
+              )}
+            </Link>
+            <Link
               href="/contact"
               className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 relative ${
                 isActive('/contact')
@@ -161,6 +174,16 @@ export function Header() {
               }`}
             >
               من نحن
+            </Link>
+            <Link
+              href="/book-lesson"
+              className={`block px-3 py-2 rounded-md text-base font-medium ${
+                isActive('/book-lesson')
+                  ? 'text-[#1877f2] bg-blue-50'
+                  : 'text-gray-700 hover:text-[#1877f2] hover:bg-blue-50'
+              }`}
+            >
+              طلب حصة
             </Link>
             <Link
               href="/contact"

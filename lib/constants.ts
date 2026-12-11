@@ -86,6 +86,10 @@ export const API_ROUTES = {
   SECRETARIES: {
     BASE: '/api/secretaries',
   },
+  PARENT_LESSON_REQUESTS: {
+    BASE: '/api/parent-lesson-requests',
+    BY_ID: (id: number) => `/api/parent-lesson-requests/${id}`,
+  },
   PRICING: {
     BASE: '/api/pricing',
     BY_ID: (id: number) => `/api/pricing/${id}`,

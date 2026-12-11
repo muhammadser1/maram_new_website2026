@@ -21,6 +21,28 @@ export function getTodayLocalDate(): string {
   return formatLocalDate(new Date());
 }
 
+/** Calendar date in Asia/Jerusalem as YYYY-MM-DD. */
+export function getTodayInJerusalem(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+export function addDaysToDateString(ymd: string, days: number): string {
+  const [year, month, day] = ymd.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Earliest lesson date a parent may request: tomorrow in Jerusalem. */
+export function getEarliestParentLessonDate(): string {
+  return addDaysToDateString(getTodayInJerusalem(), 1);
+}
+
 /**
  * Get the first day of a month formatted as YYYY-MM-DD
  */
