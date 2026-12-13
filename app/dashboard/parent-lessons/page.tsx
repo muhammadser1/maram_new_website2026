@@ -16,15 +16,9 @@ interface ParentLessonRequest {
   subject: string;
   lesson_date: string;
   hours: number;
-  start_time: string;
-  end_time: string;
   phone: string;
   note: string | null;
   created_at: string;
-}
-
-function clock(value: string) {
-  return value ? value.slice(0, 5) : '—';
 }
 
 export default function ParentLessonsAdminPage() {
@@ -136,8 +130,7 @@ export default function ParentLessonsAdminPage() {
                   <th className="text-right py-2.5 px-3">الاسم</th>
                   <th className="text-right py-2.5 px-3">الصف</th>
                   <th className="text-right py-2.5 px-3">المادة</th>
-                  <th className="text-right py-2.5 px-3">الساعات</th>
-                  <th className="text-right py-2.5 px-3">الوقت</th>
+                  <th className="text-right py-2.5 px-3">المدة</th>
                   <th className="text-right py-2.5 px-3">الهاتف</th>
                   <th className="text-right py-2.5 px-3">ملاحظات</th>
                   <th className="text-right py-2.5 px-3"></th>
@@ -151,7 +144,6 @@ export default function ParentLessonsAdminPage() {
                     <td className="py-2 px-3">{row.class_name}</td>
                     <td className="py-2 px-3">{row.subject}</td>
                     <td className="py-2 px-3">{parentLessonDurationLabel(Number(row.hours))}</td>
-                    <td className="py-2 px-3">{clock(row.start_time)} – {clock(row.end_time)}</td>
                     <td className="py-2 px-3" dir="ltr">{row.phone}</td>
                     <td className="py-2 px-3">{row.note || '—'}</td>
                     <td className="py-2 px-3">

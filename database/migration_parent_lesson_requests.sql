@@ -8,8 +8,6 @@ CREATE TABLE IF NOT EXISTS parent_lesson_requests (
   subject character varying(80) NOT NULL,
   lesson_date date NOT NULL,
   hours numeric(4,2) NOT NULL,
-  start_time time without time zone NOT NULL,
-  end_time time without time zone NOT NULL,
   phone character varying(20) NOT NULL,
   note text,
   created_at timestamp without time zone DEFAULT now(),

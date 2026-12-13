@@ -525,8 +525,6 @@ export const api = {
     subject: string;
     lesson_date: string;
     hours: number;
-    start_time: string;
-    end_time: string;
     phone: string;
     note?: string | null;
   }) {

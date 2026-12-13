@@ -223,6 +223,7 @@ export default function LessonsPage() {
     lessonYears.includes(currentYear) ? currentYear : lessonYears[0]
   );
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [selectedTeacherId, setSelectedTeacherId] = useState('');
 
   const getDateFilters = (year: number, month: string) => {
     // "all" = all months of the selected year (not all years)
@@ -527,9 +528,11 @@ export default function LessonsPage() {
         (individualFilters.status === 'pending' && !lesson.approved && !lesson.deleted_at) ||
         (individualFilters.status === 'approved' && lesson.approved && !lesson.deleted_at) ||
         (individualFilters.status === 'deleted' && !!lesson.deleted_at);
-      return matchesSearch && matchesStatus;
+      const matchesTeacher =
+        !selectedTeacherId || String(lesson.teacher_id) === selectedTeacherId;
+      return matchesSearch && matchesStatus && matchesTeacher;
     });
-  }, [individualLessons, individualFilters]);
+  }, [individualLessons, individualFilters, selectedTeacherId]);
 
   const filteredGroupLessons = useMemo(() => {
     return groupLessons.filter((lesson) => {
@@ -551,9 +554,11 @@ export default function LessonsPage() {
         (groupFilters.status === 'pending' && !lesson.approved && !lesson.deleted_at) ||
         (groupFilters.status === 'approved' && lesson.approved && !lesson.deleted_at) ||
         (groupFilters.status === 'deleted' && !!lesson.deleted_at);
-      return matchesSearch && matchesStatus;
+      const matchesTeacher =
+        !selectedTeacherId || String(lesson.teacher_id) === selectedTeacherId;
+      return matchesSearch && matchesStatus && matchesTeacher;
     });
-  }, [groupLessons, groupFilters]);
+  }, [groupLessons, groupFilters, selectedTeacherId]);
 
   // Filtered pending lessons - only the ones currently visible/filtered
   const filteredPendingIndividualLessons = useMemo(
@@ -1121,6 +1126,17 @@ export default function LessonsPage() {
     [teachers]
   );
 
+  const teacherFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'كل المعلمين' },
+      ...teachers.map((t) => ({
+        value: t.id.toString(),
+        label: t.full_name,
+      })),
+    ],
+    [teachers]
+  );
+
   const pendingIndividualLessons = useMemo(
     () => individualLessons.filter((lesson) => !lesson.approved && !lesson.deleted_at),
     [individualLessons]
@@ -1157,11 +1173,11 @@ export default function LessonsPage() {
 
   useEffect(() => {
     setIndividualPage(1);
-  }, [individualFilters, selectedYear, selectedMonth]);
+  }, [individualFilters, selectedYear, selectedMonth, selectedTeacherId]);
 
   useEffect(() => {
     setGroupPage(1);
-  }, [groupFilters, selectedYear, selectedMonth]);
+  }, [groupFilters, selectedYear, selectedMonth, selectedTeacherId]);
 
   const individualColumns: TableColumn<IndividualLesson>[] = [
     {
@@ -1477,6 +1493,62 @@ export default function LessonsPage() {
     lessonMonths.find((month) => month.value === selectedMonth)?.label || 'الشهر الحالي';
   const totalVisibleLessons =
     filteredIndividualLessons.length + filteredGroupLessons.length;
+
+  const downloadFilteredLessons = () => {
+    const lessonStatus = (lesson: { approved: boolean; deleted_at?: string | null }) => {
+      if (lesson.deleted_at) return 'محذوف';
+      return lesson.approved ? 'معتمد' : 'قيد الانتظار';
+    };
+
+    const rows = [
+      ...filteredIndividualLessons.map((lesson) => [
+        lesson.subject?.name_ar ? `فردي - ${lesson.subject.name_ar}` : 'فردي',
+        lesson.date,
+        lesson.start_time || '',
+        lesson.teacher?.full_name || '',
+        lesson.student?.full_name || '',
+        lesson.education_level?.name_ar || '',
+        String(lesson.hours ?? ''),
+        lessonStatus(lesson),
+        lesson.deletion_note || '',
+      ]),
+      ...filteredGroupLessons.map((lesson) => [
+        lesson.subject?.name_ar ? `جماعي - ${lesson.subject.name_ar}` : 'جماعي',
+        lesson.date,
+        lesson.start_time || '',
+        lesson.teacher?.full_name || '',
+        lesson.students?.map((student) => student.full_name).join('، ') || '',
+        lesson.education_level?.name_ar || '',
+        String(lesson.hours ?? ''),
+        lessonStatus(lesson),
+        lesson.deletion_note || '',
+      ]),
+    ].sort((a, b) => String(b[1]).localeCompare(String(a[1])));
+
+    if (rows.length === 0) return;
+
+    const headers = ['النوع', 'التاريخ', 'وقت البدء', 'المعلم', 'الطالب', 'المستوى', 'الساعات', 'الحالة', 'سبب الحذف'];
+    const csv = '\uFEFF' + [
+      headers.join(','),
+      ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')),
+    ].join('\n');
+
+    const teacherName = selectedTeacherId
+      ? teachers.find((item) => item.id.toString() === selectedTeacherId)?.full_name || 'معلم'
+      : 'كل-المعلمين';
+    const safeTeacher = teacherName.replace(/\s+/g, '-').replace(/[^\w\u0600-\u06FF-]/g, '') || 'معلم';
+    const filename = `دروس-${selectedYear}-${selectedMonth}-${safeTeacher}.csv`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
   const totalPendingLessons =
     pendingIndividualLessons.length + pendingGroupLessons.length;
   const surfaceCardClassName =
@@ -1540,21 +1612,34 @@ export default function LessonsPage() {
               </p>
             </div>
 
-            {canCreateLessons && (
+            {(isAdmin || canCreateLessons) && (
               <div className="flex flex-wrap gap-3">
-                <Button
-                  className="!bg-none !bg-white hover:!bg-blue-50 !text-[#0b3a74] !shadow-black/20"
-                  onClick={() => handleOpenIndividualForm()}
-                >
-                  إضافة درس فردي
-                </Button>
-                <Button
-                  variant="outline"
-                  className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white"
-                  onClick={() => handleOpenGroupForm()}
-                >
-                  إضافة درس جماعي
-                </Button>
+                {isAdmin && (
+                  <Button
+                    className="!bg-none !bg-white hover:!bg-blue-50 !text-[#0b3a74] !shadow-black/20"
+                    onClick={downloadFilteredLessons}
+                    disabled={totalVisibleLessons === 0}
+                  >
+                    تحميل الدروس ({totalVisibleLessons})
+                  </Button>
+                )}
+                {canCreateLessons && (
+                  <>
+                    <Button
+                      className="!bg-none !bg-white hover:!bg-blue-50 !text-[#0b3a74] !shadow-black/20"
+                      onClick={() => handleOpenIndividualForm()}
+                    >
+                      إضافة درس فردي
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white"
+                      onClick={() => handleOpenGroupForm()}
+                    >
+                      إضافة درس جماعي
+                    </Button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -1634,7 +1719,7 @@ export default function LessonsPage() {
         <>
           <Card title="تصفية الدروس الفردية" className={`${filterCardClassName} mb-6`}>
             <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#0b3a74] via-[#1b5dab] to-[#f1d980]"></div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div className={`grid grid-cols-1 gap-4 ${isAdmin ? 'md:grid-cols-2 xl:grid-cols-5' : 'md:grid-cols-4'}`}>
               <Input
                 label="بحث"
                 placeholder="أدخل اسم الطالب، المعلم، المستوى أو التاريخ"
@@ -1672,6 +1757,14 @@ export default function LessonsPage() {
                 onChange={(e) => setSelectedMonth(e.target.value)}
                 options={lessonMonths}
               />
+              {isAdmin && (
+                <Select
+                  label="المعلم"
+                  value={selectedTeacherId}
+                  onChange={(e) => setSelectedTeacherId(e.target.value)}
+                  options={teacherFilterOptions}
+                />
+              )}
             </div>
           </Card>
 
@@ -1977,7 +2070,7 @@ export default function LessonsPage() {
         <>
           <Card title="تصفية الدروس الجماعية" className={`${filterCardClassName} mb-6`}>
             <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#0b3a74] via-[#1b5dab] to-[#f1d980]"></div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div className={`grid grid-cols-1 gap-4 ${isAdmin ? 'md:grid-cols-2 xl:grid-cols-5' : 'md:grid-cols-4'}`}>
               <Input
                 label="بحث"
                 placeholder="أدخل اسم الطالب، المعلم، المستوى أو التاريخ"
@@ -2015,6 +2108,14 @@ export default function LessonsPage() {
                 onChange={(e) => setSelectedMonth(e.target.value)}
                 options={lessonMonths}
               />
+              {isAdmin && (
+                <Select
+                  label="المعلم"
+                  value={selectedTeacherId}
+                  onChange={(e) => setSelectedTeacherId(e.target.value)}
+                  options={teacherFilterOptions}
+                />
+              )}
             </div>
           </Card>
 

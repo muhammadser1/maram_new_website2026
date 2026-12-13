@@ -39,7 +39,6 @@ export async function GET(request: NextRequest) {
       .from('parent_lesson_requests')
       .select('*')
       .order('lesson_date', { ascending: true })
-      .order('start_time', { ascending: true })
       .order('id', { ascending: false });
 
     if (from) query = query.gte('lesson_date', from);
@@ -64,13 +63,11 @@ export async function POST(request: NextRequest) {
     const className = clean(body.class_name, 50);
     const subject = clean(body.subject, 80);
     const lessonDate = clean(body.lesson_date, 10);
-    const startTime = clean(body.start_time, 5);
-    const endTime = clean(body.end_time, 5);
     const phone = clean(body.phone, 20);
     const note = clean(body.note, 500);
     const hours = Number(body.hours);
 
-    if (!fullName || !className || !subject || !lessonDate || !startTime || !endTime || !phone) {
+    if (!fullName || !className || !subject || !lessonDate || !phone) {
       return errorResponse('يرجى تعبئة كل الحقول المطلوبة');
     }
     if (!CLASSES.includes(className)) {
@@ -86,20 +83,6 @@ export async function POST(request: NextRequest) {
     if (!Number.isFinite(hours) || !isAllowedParentLessonDuration(hours)) {
       return errorResponse('المدة يجب أن تكون من 45 دقيقة حتى 3 ساعات');
     }
-    const toMinutes = (value: string) => {
-      if (!/^\d{2}:\d{2}$/.test(value)) return null;
-      const [hours, minutes] = value.split(':').map(Number);
-      if (minutes % 15 !== 0) return null;
-      return hours * 60 + minutes;
-    };
-    const startMinutes = toMinutes(startTime);
-    const endMinutes = toMinutes(endTime);
-    if (startMinutes == null || startMinutes < 8 * 60 || startMinutes > 20 * 60) {
-      return errorResponse('وقت البداية من 08:00 حتى 20:00، كل 15 دقيقة');
-    }
-    if (endMinutes == null || endMinutes > 22 * 60 || endMinutes <= startMinutes) {
-      return errorResponse('وقت النهاية يجب أن يكون بعد البداية وحتى 22:00');
-    }
     if (!/^[0-9+\-\s]{8,20}$/.test(phone)) {
       return errorResponse('رقم الهاتف غير صالح');
     }
@@ -112,8 +95,6 @@ export async function POST(request: NextRequest) {
         subject,
         lesson_date: lessonDate,
         hours,
-        start_time: startTime,
-        end_time: endTime,
         phone,
         note: note || null,
       })
