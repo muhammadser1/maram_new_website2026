@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api-client';
 import { IndividualLesson, GroupLesson, EducationLevel } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { formatLocalDate } from '@/lib/utils/date';
+import { formatLocalDate, getSelectableYears } from '@/lib/utils/date';
 
 /** Placeholder type for removed remedial lessons (array is always empty). */
 interface RemedialLessonPlaceholder {
@@ -69,7 +69,7 @@ export default function StatisticsPage() {
   const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const statsYears = [2024, 2025, 2026];
+  const statsYears = getSelectableYears(2024);
   const statsMonths = [
     { value: 'all', label: 'كل الشهور' },
     { value: '01', label: 'يناير' },

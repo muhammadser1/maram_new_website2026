@@ -26,6 +26,7 @@ import {
   getLessonSubmissionDeadlineMessage,
   type LessonDeadlineConfig,
 } from '@/lib/utils/lesson-submission-deadline';
+import { getSelectableYears } from '@/lib/utils/date';
 
 type LessonTab = 'individual' | 'group';
 
@@ -201,7 +202,7 @@ export default function LessonsPage() {
     search: '',
   });
 
-  const lessonYears = [2025, 2026];
+  const lessonYears = getSelectableYears(2025);
   const lessonMonths = [
     { value: 'all', label: 'جميع الأشهر' },
     { value: '01', label: 'يناير' },
@@ -736,7 +737,13 @@ export default function LessonsPage() {
         return;
       }
 
-      await refreshLessons();
+      const savedYear = Number(payload.date.slice(0, 4));
+      const savedMonth = payload.date.slice(5, 7);
+      const yearChanged = savedYear !== selectedYear;
+      const monthChanged = savedMonth !== selectedMonth;
+      if (yearChanged) setSelectedYear(savedYear);
+      if (monthChanged) setSelectedMonth(savedMonth);
+      if (!yearChanged && !monthChanged) await refreshLessons();
       setIndividualFormOpen(false);
       setIndividualEditing(null);
     } catch (error: any) {
@@ -830,7 +837,13 @@ export default function LessonsPage() {
         return;
       }
 
-      await refreshLessons();
+      const savedYear = Number(payload.date.slice(0, 4));
+      const savedMonth = payload.date.slice(5, 7);
+      const yearChanged = savedYear !== selectedYear;
+      const monthChanged = savedMonth !== selectedMonth;
+      if (yearChanged) setSelectedYear(savedYear);
+      if (monthChanged) setSelectedMonth(savedMonth);
+      if (!yearChanged && !monthChanged) await refreshLessons();
       setGroupFormOpen(false);
       setGroupEditing(null);
     } catch (error: any) {

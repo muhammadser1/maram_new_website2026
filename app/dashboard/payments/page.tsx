@@ -12,7 +12,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Payment, Student, IndividualLesson, GroupLesson, GroupPricingTier, EducationLevel } from '@/types';
 import { config } from '@/lib/config';
 import { useAuth } from '@/contexts/AuthContext';
-import { getTodayLocalDate, getFirstDayOfMonth, getLastDayOfMonth } from '@/lib/utils/date';
+import { getTodayLocalDate, getFirstDayOfMonth, getLastDayOfMonth, getSelectableYears } from '@/lib/utils/date';
 import { downloadCSV, LessonExportRow } from '@/lib/utils/export';
 
 interface StudentPaymentSummary {
@@ -86,7 +86,7 @@ export default function PaymentsPage() {
   const currentYear = currentDate.getFullYear();
   const currentMonth = String(currentDate.getMonth() + 1).padStart(2, '0');
 
-  const exportYears = [2024, 2025, 2026, 2027];
+  const exportYears = getSelectableYears(2024);
   const exportMonths = [
     { value: 'all', label: 'كل الشهور' },
     { value: '01', label: 'يناير' },

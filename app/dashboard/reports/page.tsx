@@ -17,7 +17,7 @@ import {
   Payment,
 } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { getFirstDayOfMonth, getLastDayOfMonth } from '@/lib/utils/date';
+import { getFirstDayOfMonth, getLastDayOfMonth, getSelectableYears } from '@/lib/utils/date';
 
 const ITEMS_PER_PAGE = 10;
 const formatCurrency = (value: number) => `${value.toFixed(2)} ₪`;
@@ -87,7 +87,7 @@ export default function ReportsPage() {
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>('all'); // 'all' or 'YYYY-MM'
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
 
-  const reportYears = [2024, 2025, 2026];
+  const reportYears = getSelectableYears(2024);
   const now = new Date();
   const [billYear, setBillYear] = useState(String(now.getFullYear()));
   const [billMonth, setBillMonth] = useState(String(now.getMonth() + 1).padStart(2, '0'));

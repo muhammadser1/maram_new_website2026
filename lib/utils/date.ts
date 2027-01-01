@@ -57,3 +57,15 @@ export function getLastDayOfMonth(year: number, month: number): string {
   return formatLocalDate(new Date(year, month, 0));
 }
 
+/**
+ * Years for dashboard dropdowns: from startYear through the current year.
+ */
+export function getSelectableYears(startYear: number): number[] {
+  const endYear = new Date().getFullYear();
+  const years: number[] = [];
+  for (let year = startYear; year <= Math.max(startYear, endYear); year += 1) {
+    years.push(year);
+  }
+  return years;
+}
+

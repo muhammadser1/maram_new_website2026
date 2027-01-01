@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { api } from '@/lib/api-client';
 import { Teacher, IndividualLesson, GroupLesson } from '@/types';
-import { getFirstDayOfMonth, getLastDayOfMonth } from '@/lib/utils/date';
+import { getFirstDayOfMonth, getLastDayOfMonth, getSelectableYears } from '@/lib/utils/date';
 
 interface AppSettings {
   teachers_can_add_students?: boolean;
@@ -17,7 +17,7 @@ interface AppSettings {
   lesson_submission_deadline_inclusive?: boolean;
 }
 
-const exportYears = [2024, 2025, 2026, 2027, 2028];
+const exportYears = getSelectableYears(2024);
 const exportMonths = [
   { value: 'all', label: 'كل الأشهر' },
   { value: '01', label: 'يناير' },
